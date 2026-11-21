@@ -290,7 +290,7 @@ function codeMessage(text, kind='err') {
 function renderCodigos(rows) {
   const table = $('#codigosTable');
   table.replaceChildren();
-  const columns = [['cod_ca','Código cañero'],['nom_ca','Nombre cañero'],['cod_tra','cod_tra']];
+  const columns = [['cod_ca','Código cañero'],['nom_ca','Nombre cañero'],['cod_tra','cod_tra'],['inst','inst']];
   const thead = document.createElement('thead');
   const heading = document.createElement('tr');
   columns.forEach(([, label]) => {
@@ -364,7 +364,7 @@ $('#btnClearCodigos').onclick = () => {
 function renderCodigosGroup(rows) {
   const table = $('#codigosGroupTable');
   table.replaceChildren();
-  const columns = [['cod_ca','Código cañero'],['nom_ca','Nombre cañero'],['cod_tra','cod_tra']];
+  const columns = [['cod_ca','Código cañero'],['nom_ca','Nombre cañero'],['cod_tra','cod_tra'],['inst','inst']];
   const thead = document.createElement('thead');
   const heading = document.createElement('tr');
   columns.forEach(([, label]) => {

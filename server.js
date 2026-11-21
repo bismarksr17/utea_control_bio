@@ -89,7 +89,7 @@ const routes = {
     const where = filters.join(' AND ');
     const [matches, count] = await Promise.all([
       p.query(
-        `SELECT "cod_ca", "nom_ca", "cod_tra" FROM ${table}
+        `SELECT "cod_ca", "nom_ca", "cod_tra", "inst" FROM ${table}
          WHERE ${where} ORDER BY "nom_ca", "cod_ca", "cod_tra" LIMIT 5000`,
         params),
       p.query(`SELECT COUNT(*)::int AS total FROM ${table} WHERE ${where}`, params),
@@ -103,7 +103,7 @@ const routes = {
 
     const table = qual(cfg.schema, cfg.tblCodigos);
     const result = await p.query(
-      `SELECT "cod_ca", "nom_ca", "cod_tra" FROM ${table}
+      `SELECT "cod_ca", "nom_ca", "cod_tra", "inst" FROM ${table}
        WHERE "cod_tra"::text = $1 ORDER BY "nom_ca", "cod_ca"`,
       [codTra],
     );

@@ -14,8 +14,8 @@ y `catastro_iag.data_codigos_trabajo`).
 
 En **Resumen > data_codigos_trabajo** puedes buscar por `cod_ca`, `nom_ca` o
 ambos. Al seleccionar una coincidencia, esa misma pestaña muestra todos los
-cañeros de su grupo `cod_tra`; el resumen no cambia. La pestaña de vista previa
-de `catastro` fue retirada.
+cañeros de su grupo `cod_tra`, incluyendo la columna `inst`; el resumen no
+cambia. La pestaña de vista previa de `catastro` fue retirada.
 
 La aplicación lee la conexión únicamente en el servidor. Las credenciales no se
 envían al navegador ni se guardan en `localStorage`. El archivo `.env` está
