@@ -58,6 +58,8 @@ function cfgOf() {
     schema: process.env.DB_SCHEMA || 'catastro_iag',
     tblCatastro: process.env.DB_TABLE_CATASTRO || 'catastro',
     tblCodigos: process.env.DB_TABLE_CODIGOS || 'data_codigos_trabajo',
+    schemaParteDiario: process.env.DB_SCHEMA_PARTE_DIARIO || 'drones_control_bio',
+    tblParteDiario: process.env.DB_TABLE_PARTE_DIARIO || 'parte_diario_ctrl_bio',
   };
 }
 
@@ -117,14 +119,22 @@ async function testConnection() {
     const [r, t] = await Promise.all([
       p.query('select current_database() db'),
       p.query(
-        `select table_name from information_schema.tables where table_schema=$1 and table_name = any($2)`,
-        [cfg.schema, [cfg.tblCatastro, cfg.tblCodigos]]),
+        `select table_schema || '.' || table_name AS table_name
+         from information_schema.tables
+         where (table_schema = $1 and table_name = any($2))
+            or (table_schema = $3 and table_name = $4)`,
+        [cfg.schema, [cfg.tblCatastro, cfg.tblCodigos], cfg.schemaParteDiario, cfg.tblParteDiario]),
     ]);
+    const esperadas = [
+      `${cfg.schema}.${cfg.tblCatastro}`,
+      `${cfg.schema}.${cfg.tblCodigos}`,
+      `${cfg.schemaParteDiario}.${cfg.tblParteDiario}`,
+    ];
     return {
       ok: true,
       db: r.rows[0].db,
       tablas: t.rows.map((x) => x.table_name),
-      esperadas: [cfg.tblCatastro, cfg.tblCodigos],
+      esperadas,
     };
   });
 }

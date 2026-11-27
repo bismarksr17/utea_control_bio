@@ -43,9 +43,26 @@ const AGG = `
 function reportSql(cfg) {
   const cat = qual(cfg.schema, cfg.tblCatastro);
   const cod = qual(cfg.schema, cfg.tblCodigos);
+  const parte = qual(cfg.schemaParteDiario || 'drones_control_bio', cfg.tblParteDiario || 'parte_diario_ctrl_bio');
   return `
 WITH ${CTE(cat)},
 agg AS (SELECT cod_tra, ${AGG} FROM f GROUP BY cod_tra),
+area_unidad_origen AS (
+  SELECT unidad_03, UPPER(BTRIM(origen)) AS origen, SUM(area) AS area
+  FROM ${parte}
+  GROUP BY unidad_03, UPPER(BTRIM(origen))
+),
+mapa AS (SELECT DISTINCT cod_ca, cod_tra FROM ${cod}),
+lib AS (
+  SELECT dc.cod_tra,
+    COALESCE(SUM(p.area) FILTER (WHERE p.origen = 'CREDITO SIEMBRA'), 0)::float8 AS lib_credito_siembra,
+    COALESCE(SUM(p.area) FILTER (WHERE p.origen = 'RECOMENDADO'), 0)::float8 AS lib_recomendado,
+    COALESCE(SUM(p.area) FILTER (WHERE p.origen = 'CAMPODULCE'), 0)::float8 AS lib_campodulce,
+    COALESCE(SUM(p.area) FILTER (WHERE p.origen = 'SOLICITADO'), 0)::float8 AS lib_solicitado
+  FROM area_unidad_origen p
+  JOIN mapa dc ON dc.cod_ca = p.unidad_03
+  GROUP BY dc.cod_tra
+),
 grp AS (SELECT DISTINCT cod_tra FROM ${cod}),
 del AS (SELECT DISTINCT ON (cod_tra) cod_tra, nom_ca FROM ${cod}
         WHERE delegado = 'DELEGADO' ORDER BY cod_tra, id)
@@ -53,10 +70,15 @@ SELECT g.cod_tra,
        COALESCE(d.nom_ca, 'Sin delegado') AS delegado,
        COALESCE(a.s1, 0)::float8          AS s1,
        COALESCE(a.s2, 0)::float8          AS s2,
-       COALESCE(a.rec, 0)::float8         AS rec
+       COALESCE(a.rec, 0)::float8         AS rec,
+       COALESCE(l.lib_credito_siembra, 0)::float8 AS lib_credito_siembra,
+       COALESCE(l.lib_recomendado, 0)::float8     AS lib_recomendado,
+       COALESCE(l.lib_campodulce, 0)::float8      AS lib_campodulce,
+       COALESCE(l.lib_solicitado, 0)::float8      AS lib_solicitado
 FROM grp g
 LEFT JOIN del d ON d.cod_tra = g.cod_tra
 LEFT JOIN agg a ON a.cod_tra = g.cod_tra
+LEFT JOIN lib l ON l.cod_tra = g.cod_tra
 ORDER BY g.cod_tra`;
 }
 

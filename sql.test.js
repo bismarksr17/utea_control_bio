@@ -8,6 +8,8 @@ const cfg = {
   schema: 'catastro_iag',
   tblCatastro: 'catastro',
   tblCodigos: 'data_codigos_trabajo',
+  schemaParteDiario: 'drones_control_bio',
+  tblParteDiario: 'parte_diario_ctrl_bio',
 };
 
 const criteria = {
@@ -52,5 +54,21 @@ test('planting columns apply finance and unit filters, and recommendation exclud
 test('report queries no longer calculate lot counts', () => {
   for (const sql of [reportSql(cfg), controlSql(cfg)]) {
     assert.doesNotMatch(sql, /\bAS lotes\b/);
+  }
+});
+
+test('report groups released area by origin and maps cañeros to work groups', () => {
+  const report = reportSql(cfg).replace(/\s+/g, ' ');
+
+  assert.match(report, /FROM "drones_control_bio"\."parte_diario_ctrl_bio"/);
+  assert.match(report, /GROUP BY unidad_03, UPPER\(BTRIM\(origen\)\)/);
+  assert.match(report, /JOIN mapa dc ON dc\.cod_ca = p\.unidad_03/);
+  for (const [origin, alias] of [
+    ['CREDITO SIEMBRA', 'lib_credito_siembra'],
+    ['RECOMENDADO', 'lib_recomendado'],
+    ['CAMPODULCE', 'lib_campodulce'],
+    ['SOLICITADO', 'lib_solicitado'],
+  ]) {
+    assert.match(report, new RegExp(`WHERE p\\.origen = '${origin}'.*AS ${alias}`));
   }
 });

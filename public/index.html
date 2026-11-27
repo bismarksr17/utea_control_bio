@@ -217,6 +217,10 @@ const COLS = () => [
   ['ts','Total siembra',2,true],
   ['rec','Recomendado',2,true],
   ['tot','Área total (ha)',2,true],
+  ['lib_credito_siembra','Liberado: Crédito Siembra',2,true],
+  ['lib_recomendado','Liberado: Recomendado',2,true],
+  ['lib_campodulce','Liberado: Campodulce',2,true],
+  ['lib_solicitado','Liberado: Solicitado',2,true],
   ['libS','Total Liberacion Siembra',2,true],
   ['libR','Total Liberacion Recomendado',2,true],
   ['libTot','Total Liberacion',2,true]];
@@ -233,7 +237,9 @@ function drawSummary() {
   } else if (q) {
     rows = rows.filter(r => String(r.cod_tra).toLowerCase().includes(q) || r.delegado.toLowerCase().includes(q));
   }
-  if (only) rows = rows.filter(r => r.tot > 0);
+  if (only) rows = rows.filter(r =>
+    r.tot > 0 || r.lib_credito_siembra > 0 || r.lib_recomendado > 0 ||
+    r.lib_campodulce > 0 || r.lib_solicitado > 0);
   rows.sort((a,b) => (a[sortKey] > b[sortKey] ? 1 : a[sortKey] < b[sortKey] ? -1 : 0) * sortDir);
   const sum = (k) => data.rows.reduce((s,r) =>
     s + (k==='ts' ? r.s1+r.s2 : k==='libS' ? (r.s1+r.s2)*3 :
@@ -243,8 +249,13 @@ function drawSummary() {
   const head = cols.map(([k,l,,n]) => `<th class="${n?'n':''}" data-k="${k}">${l}${k===sortKey?(sortDir>0?' ▲':' ▼'):''}</th>`).join('');
   const line = (cls, label, o) => `<tr class="${cls}"><td>${label}</td><td></td>` +
     cols.slice(2).map(([k,,d]) => `<td class="n">${fmt(o[k], d)}</td>`).join('') + '</tr>';
-  const tot = {s1:sum('s1'),s2:sum('s2'),ts:sum('ts'),libS:sum('libS'),
+  const tot = {s1:sum('s1'),s2:sum('s2'),ts:sum('ts'),
     rec:sum('rec'),libR:sum('libR'),libTot:sum('libTot'),tot:sum('tot')};
+  tot.lib_credito_siembra = sum('lib_credito_siembra');
+  tot.lib_recomendado = sum('lib_recomendado');
+  tot.lib_campodulce = sum('lib_campodulce');
+  tot.lib_solicitado = sum('lib_solicitado');
+  tot.libS = sum('libS');
   const ctlTs = c.s1+c.s2, ctlLibS = ctlTs*3, ctlLibR = c.rec*2;
   const ctl = {s1:c.s1,s2:c.s2,ts:ctlTs,libS:ctlLibS,
     rec:c.rec,libR:ctlLibR,libTot:ctlLibS+ctlLibR,tot:ctlTs+c.rec};
@@ -290,7 +301,8 @@ $('#btnCsv').onclick = () => {
   const lines = [cols.map(c => c[1]).join(';')];
   data.rows.forEach(r => {
     const ts = r.s1+r.s2, libS = ts*3, libR = r.rec*2;
-    lines.push([r.cod_tra, '"'+r.delegado.replace(/"/g,'""')+'"', r.s1, r.s2, ts, r.rec, ts+r.rec, libS, libR, libS+libR]
+    lines.push([r.cod_tra, '"'+r.delegado.replace(/"/g,'""')+'"', r.s1, r.s2, ts, r.rec, ts+r.rec,
+      r.lib_credito_siembra, r.lib_recomendado, r.lib_campodulce, r.lib_solicitado, libS, libR, libS+libR]
     .map(v => typeof v==='number' && !Number.isInteger(v) ? String(v).replace('.',',') : v).join(';'));
   });
   const a = document.createElement('a');

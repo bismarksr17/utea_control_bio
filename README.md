@@ -1,7 +1,7 @@
 # Área de catastro por grupo de trabajo (web)
 
-Replica la hoja `grupos_trabajo` leyendo PostgreSQL (`catastro_iag.catastro`
-y `catastro_iag.data_codigos_trabajo`).
+Replica la hoja `grupos_trabajo` leyendo PostgreSQL (`catastro_iag.catastro`,
+`catastro_iag.data_codigos_trabajo` y `drones_control_bio.parte_diario_ctrl_bio`).
 
 ## Configuración
 
@@ -33,3 +33,7 @@ excluido por `.gitignore`; no lo compartas ni lo agregues al repositorio.
   de `fs`, `financia = IAG` y `unidad_03` distinta de `41594`.
 - «Recomendado» suma el área base y excluye las siembras que también cumplen
   esos filtros dentro de esa área base.
+- Las columnas «Liberado» agrupan la suma de `area` del parte diario por
+  `unidad_03` y `origen`, cruzando `unidad_03` con `data_codigos_trabajo.cod_ca`
+  para asignar el área a cada `cod_tra`. El esquema y la tabla del parte diario
+  se configuran con `DB_SCHEMA_PARTE_DIARIO` y `DB_TABLE_PARTE_DIARIO`.
