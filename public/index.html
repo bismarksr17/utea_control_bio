@@ -214,11 +214,20 @@ async function run() {
 const COLS = () => [
   ['cod_tra','cod_tra',0,false],['delegado','Delegado',0,false],
   ['s1','Siembra '+crit.anio1,2,true],['s2','Siembra '+crit.anio2,2,true],
-  ['rec','Recomendado',2,true],['tot','Área total (ha)',2,true]];
+  ['ts','Total siembra',2,true],
+  ['rec','Recomendado',2,true],
+  ['tot','Área total (ha)',2,true],
+  ['libS','Total Liberacion Siembra',2,true],
+  ['libR','Total Liberacion Recomendado',2,true],
+  ['libTot','Total Liberacion',2,true]];
 function drawSummary() {
   if (!data) { $('#tbl').innerHTML = ''; $('#cnt').textContent=''; return; }
   const q = $('#q').value.trim().toLowerCase(), only = $('#soloAct').checked;
-  let rows = data.rows.map(r => ({...r, tot: r.s1 + r.s2 + r.rec}));
+  let rows = data.rows.map(r => {
+    const ts = r.s1 + r.s2;
+    const libS = ts * 3, libR = r.rec * 2;
+    return {...r, ts, libS, libR, libTot: libS + libR, tot: ts + r.rec};
+  });
   if (selectedGroup !== null) {
     rows = rows.filter(r => String(r.cod_tra) === selectedGroup);
   } else if (q) {
@@ -226,13 +235,19 @@ function drawSummary() {
   }
   if (only) rows = rows.filter(r => r.tot > 0);
   rows.sort((a,b) => (a[sortKey] > b[sortKey] ? 1 : a[sortKey] < b[sortKey] ? -1 : 0) * sortDir);
-  const sum = (k) => data.rows.reduce((s,r) => s + (k==='tot' ? r.s1+r.s2+r.rec : r[k]), 0);
+  const sum = (k) => data.rows.reduce((s,r) =>
+    s + (k==='ts' ? r.s1+r.s2 : k==='libS' ? (r.s1+r.s2)*3 :
+      k==='libR' ? r.rec*2 : k==='libTot' ? (r.s1+r.s2)*3+r.rec*2 :
+      k==='tot' ? r.s1+r.s2+r.rec : r[k]), 0);
   const c = data.control, cols = COLS();
   const head = cols.map(([k,l,,n]) => `<th class="${n?'n':''}" data-k="${k}">${l}${k===sortKey?(sortDir>0?' ▲':' ▼'):''}</th>`).join('');
   const line = (cls, label, o) => `<tr class="${cls}"><td>${label}</td><td></td>` +
     cols.slice(2).map(([k,,d]) => `<td class="n">${fmt(o[k], d)}</td>`).join('') + '</tr>';
-  const tot = {s1:sum('s1'),s2:sum('s2'),rec:sum('rec'),tot:sum('tot')};
-  const ctl = {s1:c.s1,s2:c.s2,rec:c.rec,tot:c.s1+c.s2+c.rec};
+  const tot = {s1:sum('s1'),s2:sum('s2'),ts:sum('ts'),libS:sum('libS'),
+    rec:sum('rec'),libR:sum('libR'),libTot:sum('libTot'),tot:sum('tot')};
+  const ctlTs = c.s1+c.s2, ctlLibS = ctlTs*3, ctlLibR = c.rec*2;
+  const ctl = {s1:c.s1,s2:c.s2,ts:ctlTs,libS:ctlLibS,
+    rec:c.rec,libR:ctlLibR,libTot:ctlLibS+ctlLibR,tot:ctlTs+c.rec};
   const body = rows.map(r => '<tr>' + cols.map(([k,,d,n]) =>
     `<td class="${n?'n':''}">${n ? fmt(r[k], d) : r[k]}</td>`).join('') + '</tr>').join('');
   $('#tbl').innerHTML = `<thead><tr>${head}</tr></thead><tbody>${line('tot','Total grupos',tot)}${line('ctl','Control: total catastro filtrado',ctl)}${body}</tbody>`;
@@ -273,8 +288,11 @@ $('#btnCsv').onclick = () => {
   if (!data) return;
   const cols = COLS();
   const lines = [cols.map(c => c[1]).join(';')];
-  data.rows.forEach(r => lines.push([r.cod_tra, '"'+r.delegado.replace(/"/g,'""')+'"', r.s1, r.s2, r.rec, r.s1+r.s2+r.rec]
-    .map(v => typeof v==='number' && !Number.isInteger(v) ? String(v).replace('.',',') : v).join(';')));
+  data.rows.forEach(r => {
+    const ts = r.s1+r.s2, libS = ts*3, libR = r.rec*2;
+    lines.push([r.cod_tra, '"'+r.delegado.replace(/"/g,'""')+'"', r.s1, r.s2, ts, r.rec, ts+r.rec, libS, libR, libS+libR]
+    .map(v => typeof v==='number' && !Number.isInteger(v) ? String(v).replace('.',',') : v).join(';'));
+  });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['﻿'+lines.join('\n')], {type:'text/csv'}));
   a.download = 'grupos_trabajo.csv'; a.click();
